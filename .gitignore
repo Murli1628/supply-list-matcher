@@ -1,0 +1,16 @@
+# secrets
+.env
+.env.*
+.dev.vars
+*.pem
+*.key
+
+# dependencies and tooling
+node_modules/
+.wrangler/
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log

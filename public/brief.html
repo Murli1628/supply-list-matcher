@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brief: Supply List Matcher · AI concept by Meet Desai</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{--ink:#1d1b2e;--muted:#5c5a6e;--line:#e4e2ee;--bg:#f7f6fb;--accent:#4b3fb5;--accent-soft:#eeebff}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  a{color:var(--accent)}
+  .notice{background:var(--ink);color:#fff;font-size:13px;padding:8px 20px;text-align:center}
+  .notice a{color:#d8d3ff}
+  main{max-width:860px;margin:0 auto;padding:28px 20px 48px}
+  .eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+  h1{font-size:28px;line-height:1.25;margin:6px 0 4px}
+  h2{font-size:18px;margin:30px 0 8px}
+  .meta{color:var(--muted);font-size:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:14px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+  .flow span{background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:6px 10px;font-weight:600}
+  .flow i{color:var(--muted);font-style:normal}
+  ol,ul{padding-left:20px} li{margin-bottom:6px}
+  .src{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="notice">Independent concept by Meet Desai for a job application. Not affiliated with or endorsed by Frontier Dental. <a href="index.html">Open the working prototype</a></div>
+<main>
+  <div class="eyebrow">One-page brief for leadership review</div>
+  <h1>Supply List Matcher: turning a clinic's own shopping list into an approved quote</h1>
+  <p class="meta">Prepared by Meet Desai · December 2026 · Proof of concept, sample data</p>
+
+  <h2>1. Why this, why now</h2>
+  <div class="card">
+    <ul>
+      <li>Frontier created a Chief AI &amp; Technology Officer role to lead "AI-powered tools, intelligent automation" and "faster, more personalized, and more predictive service for our customers".<sup>1</sup></li>
+      <li>The catalogue keeps growing: a new Marketplace added 7,000 more products from vendor partners.<sup>2</sup> A bigger catalogue makes it harder for a clinic, or a rep, to find the right item quickly.</li>
+      <li>Clinics already know what they use. They keep lists in their own words, often copied from an old invoice. Turning that list into catalogue SKUs is manual, repetitive work: a good first candidate for automation.</li>
+    </ul>
+  </div>
+
+  <h2>2. What the prototype does</h2>
+  <div class="card">
+    <ol>
+      <li>The clinic (or a rep on its behalf) pastes a supply list.</li>
+      <li>Personal details are removed before any AI sees the text.</li>
+      <li>Simple rules shortlist up to three real catalogue products per line.</li>
+      <li>An open-source language model (Llama 4 Scout on Cloudflare Workers AI) picks the best fit and rates its confidence.</li>
+      <li>The server rejects any pick that is not on the shortlist, so the model cannot invent a product.</li>
+      <li>The rep reviews each line, changes a match or quantity if needed, approves, and gets a quote draft. Reorder timing is estimated from the clinic's chair count.</li>
+    </ol>
+  </div>
+
+  <h2>3. Solution architecture</h2>
+  <div class="card">
+    <div class="flow">
+      <span>Browser form</span><i>→</i><span>Pages Function (API)</span><i>→</i><span>Redact personal data</span><i>→</i><span>Rules shortlist from catalogue</span><i>→</i><span>LLM picks from shortlist</span><i>→</i><span>Validate pick</span><i>→</i><span>Rep approval screen</span>
+    </div>
+    <p class="src">Hosting: Cloudflare Pages and Pages Functions. Model: Workers AI. No database: nothing is stored. In production the catalogue would come from the product feed, and approved quotes would go to the existing order or CRM system through its API.</p>
+  </div>
+
+  <h2>4. Feasibility</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Question</th><th>Assessment</th></tr></thead>
+      <tbody>
+        <tr><td>Data needed</td><td>Catalogue feed (SKU, name, unit, price, category). Later: anonymized order history per clinic for reorder timing.</td></tr>
+        <tr><td>Integration</td><td>Read-only catalogue access for the pilot. Writing quotes to the order system can wait until match quality is proven.</td></tr>
+        <tr><td>Model choice</td><td>A small open-source model is enough when it only chooses from a shortlist. A larger model (Claude, GPT or Gemini) can be tested on the hard lines if accuracy is short.</td></tr>
+        <tr><td>Who uses it first</td><td>Inside sales reps, not customers, so every output is checked by a person during the pilot.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>5. Risks and controls</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Risk</th><th>Control in the prototype</th></tr></thead>
+      <tbody>
+        <tr><td>Model invents a product or SKU</td><td>Model may only choose from a server-built shortlist; any other answer is rejected and the rules match is used.</td></tr>
+        <tr><td>Wrong item or quantity reaches a customer</td><td>Rep approves every line. Low-confidence lines are flagged, not guessed. Unstated quantities are marked.</td></tr>
+        <tr><td>Personal or patient information in the list</td><td>Names, phones, emails, postal codes and "patient" lines are removed before the model sees the text. Nothing is stored.</td></tr>
+        <tr><td>Prompt injection hidden in pasted text</td><td>The model is told to treat list text as data, and its output is validated against the shortlist, so an injected instruction cannot change what is quoted.</td></tr>
+        <tr><td>Cost or abuse of a public endpoint</td><td>Input capped at 3,000 characters and 25 lines per request.</td></tr>
+        <tr><td>Model outage or vendor change</td><td>Rules-only fallback keeps the tool working; the model sits behind one function and can be swapped.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>6. Proposed roadmap</h2>
+  <div class="card">
+    <ol>
+      <li><b>Pilot:</b> load the real catalogue, give it to a few inside sales reps, log every rep correction.</li>
+      <li><b>Measure:</b> share of lines matched correctly without edits, and time from list to approved quote, compared with today.</li>
+      <li><b>Improve:</b> use logged corrections as test cases; add synonyms and vendor part numbers.</li>
+      <li><b>Scale:</b> connect approved quotes to the order system; then add predictive reorder reminders from order history.</li>
+    </ol>
+  </div>
+
+  <h2>Sources</h2>
+  <p class="src">
+    1. Frontier Dental news release, "Frontier Dental Supply Promotes Alvin Chau to Chief AI &amp; Technology Officer": <a href="https://news.frontierdental.com/en-ca/frontier-dental-supply-promotes-alvin-chau-to-chief-ai-technology-officer-to-lead-ai-innovation-across-north-america">news.frontierdental.com</a><br>
+    2. Frontier Dental news, "Frontier Dental launches new Marketplace bringing 7,000 more products to customers from trusted vendor partners": <a href="https://news.frontierdental.com/">news.frontierdental.com</a><br>
+    Prototype and brief: built by Meet Desai with Claude Code. Catalogue, prices and usage assumptions are samples.
+  </p>
+</main>
+</body>
+</html>

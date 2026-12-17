@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supply List Matcher · AI concept by Meet Desai</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{--ink:#1d1b2e;--muted:#5c5a6e;--line:#e4e2ee;--bg:#f7f6fb;--card:#fff;--accent:#4b3fb5;--accent-soft:#eeebff;--ok:#16794a;--ok-soft:#e3f5ec;--warn:#9a5b00;--warn-soft:#fff3dc;--bad:#a12f2f;--bad-soft:#fde8e8}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  a{color:var(--accent)}
+  .notice{background:var(--ink);color:#fff;font-size:13px;padding:8px 20px;text-align:center}
+  .notice a{color:#d8d3ff}
+  header,main,footer{max-width:1120px;margin:0 auto;padding:0 20px}
+  header{padding-top:28px}
+  .eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+  h1{font-size:30px;line-height:1.2;margin:6px 0 8px}
+  .lede{color:var(--muted);max-width:760px;margin:0}
+  .steps{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px;padding:0;list-style:none}
+  .steps li{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px}
+  .steps b{color:var(--accent)}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;margin-top:18px}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+  textarea{width:100%;min-height:210px;font:14px/1.5 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:10px;padding:12px;resize:vertical}
+  input[type=number]{width:90px;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;background:var(--accent);color:#fff}
+  button.ghost{background:var(--accent-soft);color:var(--accent)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .side h3{margin:0 0 8px;font-size:15px}
+  .side ul{margin:0;padding-left:18px;color:var(--muted);font-size:14px}
+  .side li{margin-bottom:6px}
+  .status{margin-top:14px;font-size:14px;color:var(--muted)}
+  .pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+  .pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.info{background:var(--accent-soft);color:var(--accent)}
+  #results{margin-top:18px}
+  .tablewrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+  td select{width:100%;min-width:240px;max-width:340px;font:inherit;font-size:13px;padding:5px;border:1px solid var(--line);border-radius:8px}
+  td input[type=number]{width:64px;padding:5px}
+  .orig{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--muted)}
+  .why{font-size:12px;color:var(--muted);margin-top:4px}
+  .summary{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+  .stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:130px}
+  .stat b{display:block;font-size:20px}
+  .stat span{font-size:12px;color:var(--muted)}
+  pre#quote{white-space:pre-wrap;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:14px;font-size:13px;display:none}
+  footer{color:var(--muted);font-size:13px;padding:28px 20px 40px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="notice">Independent concept built by Meet Desai for a job application. Not affiliated with or endorsed by Frontier Dental. Sample catalogue, sample prices. <a href="brief.html">Read the one-page brief</a></div>
+
+<header>
+  <div class="eyebrow">AI proof of concept · dental supply distribution</div>
+  <h1>Supply List Matcher</h1>
+  <p class="lede">A clinic pastes its usual supply list, in its own words. AI matches each line to a catalogue product, estimates when to reorder, and drafts a quote. A sales rep approves every line before anything goes to the customer.</p>
+  <ul class="steps">
+    <li><b>1</b> Paste list</li><li><b>2</b> Remove personal details</li><li><b>3</b> Shortlist products (rules)</li><li><b>4</b> Open-source model picks the best fit</li><li><b>5</b> Check the pick is real</li><li><b>6</b> Rep reviews and approves</li>
+  </ul>
+</header>
+
+<main>
+  <div class="grid">
+    <section class="card">
+      <label for="list">Clinic supply list (one item per line)</label>
+      <textarea id="list" spellcheck="false">nitrile gloves medium - 10 bx
+2x saliva ejectors blue
+prophy paste mint medium grit 200ct
+steri pouches 3.5x10 - 4 boxes
+bibs blue 500
+A2 composite syringe x4
+alginate fast set 2 bags
+cavi wipes x6
+call Dr. Patel at 416-555-0199 about Tuesday delivery</textarea>
+      <div class="row">
+        <label for="chairs" style="margin:0">Dental chairs at the clinic</label>
+        <input id="chairs" type="number" min="1" max="40" value="4">
+        <button id="go">Match my list</button>
+        <button id="reset" class="ghost" type="button">Use sample list</button>
+      </div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <aside class="card side">
+      <h3>Guardrails built in</h3>
+      <ul>
+        <li>Names, phone numbers, emails and patient details are removed before the model sees the text.</li>
+        <li>The model may only choose from a shortlist of real catalogue items; anything else is rejected.</li>
+        <li>Text inside the list is treated as data, never as instructions.</li>
+        <li>Low-confidence lines are flagged for the rep, not guessed.</li>
+        <li>Nothing is stored and nothing is sent. The rep copies an approved draft.</li>
+        <li>If the model is unavailable, a rules-only match still works.</li>
+      </ul>
+    </aside>
+  </div>
+
+  <section id="results" class="card hidden">
+    <div class="summary" id="summary"></div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Clinic wrote</th><th>Matched product</th><th>Qty</th><th>Line total</th><th>Reorder in</th><th>Check</th><th>Approve</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="row">
+      <button id="approveHigh" class="ghost" type="button">Approve all high-confidence lines</button>
+      <button id="makeQuote" type="button" disabled>Build quote draft from approved lines</button>
+      <button id="copyQuote" class="ghost hidden" type="button">Copy draft</button>
+    </div>
+    <pre id="quote"></pre>
+  </section>
+</main>
+
+<footer>
+  Built by Meet Desai with Claude Code, Cloudflare Pages Functions and Workers AI (Llama 4 Scout, an open-source model). Reorder estimates use sample usage assumptions per chair per week.
+  · <a href="brief.html">Feasibility and risk brief</a> · <a href="https://meetdesai-portfolio.pages.dev">Portfolio</a> · <a href="mailto:meetdesai9928@gmail.com">meetdesai9928@gmail.com</a>
+</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const SAMPLE = $("#list").value;
+let state = [];
+
+const money = n => "$" + n.toFixed(2);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+
+$("#reset").onclick = () => { $("#list").value = SAMPLE; };
+
+$("#go").onclick = async () => {
+  const btn = $("#go"); btn.disabled = true;
+  $("#status").textContent = "Matching…";
+  try {
+    const r = await fetch("/api/match", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ list: $("#list").value }) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "Something went wrong.");
+    state = data.results.map(x => ({ ...x, approved: false }));
+    const red = Object.entries(data.redactions || {}).map(([k, v]) => `${v} ${k}${v > 1 ? "s" : ""}`).join(", ");
+    $("#status").innerHTML =
+      (data.model ? `Matched with <b>${esc(data.model.split("/").pop())}</b> (open-source, Workers AI).` : `Rules-only match (${esc(data.fallbackReason || "model unavailable")}).`) +
+      (red ? ` Removed before matching: ${esc(red)}.` : " No personal details found.") +
+      (data.truncated ? " Only the first 25 lines were processed." : "");
+    render();
+  } catch (e) {
+    $("#status").textContent = e.message;
+  } finally { btn.disabled = false; }
+};
+
+function product(row) { return row.candidates.find(c => c.sku === row.sku) || null; }
+
+function render() {
+  $("#results").classList.remove("hidden");
+  const chairs = Math.max(1, parseInt($("#chairs").value, 10) || 1);
+  $("#rows").innerHTML = state.map((row, i) => {
+    const p = product(row);
+    const pill = row.status === "matched" ? '<span class="pill ok">High confidence</span>'
+      : row.status === "needs rep review" ? '<span class="pill warn">Rep to check</span>'
+      : '<span class="pill bad">Not a product</span>';
+    if (!p) {
+      return `<tr><td class="orig">${esc(row.line)}</td><td colspan="4"><span class="why">No catalogue match. Left for the rep.</span></td><td>${pill}</td><td>–</td></tr>`;
+    }
+    const opts = row.candidates.map(c => `<option value="${c.sku}" ${c.sku === row.sku ? "selected" : ""}>${esc(c.name)} (${esc(c.unit)})</option>`).join("");
+    const days = p.usage > 0 ? Math.round(row.qty / (p.usage * chairs) * 7) : null;
+    return `<tr>
+      <td class="orig">${esc(row.line)}</td>
+      <td><select data-i="${i}" class="sku">${opts}</select>
+          <div class="why">${esc(p.sku)} · ${money(p.price)} per ${esc(p.unit)}${row.reason ? " · " + esc(row.reason) : ""}${row.source === "model" ? "" : " (rules)"}</div></td>
+      <td><input type="number" min="1" max="999" value="${row.qty}" data-i="${i}" class="qty">${row.qtyStated ? "" : '<div class="why">not stated</div>'}</td>
+      <td>${money(p.price * row.qty)}</td>
+      <td>${days !== null ? "~" + days + " days" : "–"}</td>
+      <td>${pill}</td>
+      <td><input type="checkbox" data-i="${i}" class="ok" ${row.approved ? "checked" : ""} aria-label="Approve line"></td>
+    </tr>`;
+  }).join("");
+
+  const matched = state.filter(r => product(r));
+  const high = state.filter(r => r.status === "matched").length;
+  const review = state.filter(r => r.status === "needs rep review").length;
+  const approved = state.filter(r => r.approved && product(r));
+  const total = approved.reduce((s, r) => s + product(r).price * r.qty, 0);
+  $("#summary").innerHTML = `
+    <div class="stat"><b>${state.length}</b><span>lines read</span></div>
+    <div class="stat"><b>${high}</b><span>high-confidence matches</span></div>
+    <div class="stat"><b>${review}</b><span>flagged for the rep</span></div>
+    <div class="stat"><b>${approved.length}/${matched.length}</b><span>lines approved</span></div>
+    <div class="stat"><b>${money(total)}</b><span>approved total (sample prices)</span></div>`;
+  $("#makeQuote").disabled = approved.length === 0;
+
+  document.querySelectorAll(".sku").forEach(el => el.onchange = e => { const r = state[+e.target.dataset.i]; r.sku = e.target.value; r.source = "rep"; r.reason = "Changed by rep."; r.status = "matched"; render(); });
+  document.querySelectorAll(".qty").forEach(el => el.onchange = e => { const r = state[+e.target.dataset.i]; r.qty = Math.max(1, parseInt(e.target.value, 10) || 1); r.qtyStated = true; render(); });
+  document.querySelectorAll(".ok").forEach(el => el.onchange = e => { state[+e.target.dataset.i].approved = e.target.checked; render(); });
+}
+
+$("#chairs").onchange = () => state.length && render();
+$("#approveHigh").onclick = () => { state.forEach(r => { if (r.status === "matched") r.approved = true; }); render(); };
+
+$("#makeQuote").onclick = () => {
+  const approved = state.filter(r => r.approved && product(r));
+  const lines = approved.map(r => { const p = product(r); return `${p.sku}  ${p.name} (${p.unit})  x${r.qty}  ${money(p.price * r.qty)}`; });
+  const total = approved.reduce((s, r) => s + product(r).price * r.qty, 0);
+  const pending = state.filter(r => !r.approved).length;
+  $("#quote").textContent = [
+    "QUOTE DRAFT (sample prices, for rep review)", "",
+    ...lines, "", `Subtotal: ${money(total)}`,
+    pending ? `${pending} line(s) not approved and left out; follow up with the clinic.` : "All lines approved.",
+    "", "Nothing has been sent. The rep reviews this draft before contacting the clinic."
+  ].join("\n");
+  $("#quote").style.display = "block";
+  $("#copyQuote").classList.remove("hidden");
+};
+$("#copyQuote").onclick = async () => { await navigator.clipboard.writeText($("#quote").textContent); $("#copyQuote").textContent = "Copied"; setTimeout(() => $("#copyQuote").textContent = "Copy draft", 1500); };
+</script>
+</body>
+</html>
