@@ -28,4 +28,6 @@ reads the quantity, and flags uncertain lines for a human rep to review.
 ## Run and test
 - Deploy: `npx wrangler pages deploy public` (needs `CLOUDFLARE_API_TOKEN` in the environment or `.env`).
 - Local: `npx wrangler pages dev public`.
-- Tests: not added yet on `main`; they arrive with the `add-test-command` PR (`npm test`).
+- Tests: `npm test` (Node's built-in runner, no dependencies). Tests live in `test/`.
+- `/test-matcher` runs the tests and reports results (`.claude/commands/test-matcher.md`).
+- A `PostToolUse` hook (`.claude/settings.json` -> `scripts/test-hook.mjs`) re-runs the tests after edits to `functions/`, `test/` or `package.json`, and reports failures back.
