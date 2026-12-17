@@ -12,7 +12,7 @@ const json = (data, status = 200) =>
   });
 
 // Privacy guardrail: strip personal details before anything reaches the model.
-function redact(text) {
+export function redact(text) {
   const rules = [
     ["email", /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi],
     ["phone", /(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g],

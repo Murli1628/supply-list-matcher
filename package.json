@@ -1,0 +1,10 @@
+{
+  "name": "supply-list-matcher",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Concept: match free-text dental supply lists to a sample catalogue. Sample data only.",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  }
+}
