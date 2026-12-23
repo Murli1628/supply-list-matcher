@@ -11,7 +11,7 @@ Built on Cloudflare Pages Functions and Workers AI (Llama 4 Scout).
 
 ## How I directed Claude Code
 - **Specs first.** I wrote the goal, the catalogue shape and the review-flag behaviour before any code.
-- **Guardrails.** The model may only pick from a shortlist. The app tries to remove personal details before it sees text. Each visitor has an hourly limit and the demo has a daily AI cap; only usage counts are stored.
+- **Guardrails.** The model may only pick from a shortlist. The app tries to remove personal details before it sees text. Each visitor has an hourly limit and the demo has a daily AI cap; your list is not stored, only usage counts and a scrambled form of your network address.
   Instructions hidden inside a list line are treated as data.
 - **Tests.** Cases for the happy path, an off-list model pick, a planted "ignore previous instructions" line,
   redaction, and model failure.
