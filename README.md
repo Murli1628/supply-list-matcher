@@ -24,5 +24,4 @@ Built on Cloudflare Pages Functions and Workers AI (Llama 4 Scout).
   the SKU is in the shortlist is a guarantee.
 
 ## Layout
-`public/` UI and brief, `functions/api/match.js` the endpoint, `functions/_lib/catalog.js` sample catalogue,
-`CLAUDE.md` project rules for the agent.
+`public/` UI and brief, `functions/api/match.js` the endpoint, `functions/_lib/catalog.js` sample catalogue.
