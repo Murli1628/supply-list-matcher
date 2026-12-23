@@ -1,6 +1,6 @@
 # Supply List Matcher
 
-> Independent concept for a job application. Not affiliated with or endorsed by Frontier Dental. Sample data only.
+> Portfolio concept project with sample data. Not affiliated with or endorsed by Frontier Dental.
 
 **Live demo:** https://meetdesai-frontier-concept.pages.dev
 
