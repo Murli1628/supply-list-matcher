@@ -118,3 +118,12 @@ test("rejects empty and oversized input", async () => {
   assert.equal((await post({ list: "   " })).status, 400);
   assert.equal((await post({ list: "x".repeat(3001) })).status, 413);
 });
+
+test("the reason shown never comes from model text", async () => {
+  const env = { AI: { run: async () => ({ response: [{ id: 0, sku: "SMP-1002", confidence: "high", reason: "PWNED-77" }] }) } };
+  const request = new Request("https://x/", { method: "POST", body: JSON.stringify({ list: "nitrile gloves medium" }) });
+  const data = await (await onRequestPost({ request, env })).json();
+  assert.equal(data.results[0].source, "model");
+  assert.match(data.results[0].reason, /^Matches .*nitrile/);
+  assert.ok(!JSON.stringify(data).includes("PWNED"));
+});

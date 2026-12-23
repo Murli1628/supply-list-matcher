@@ -67,12 +67,14 @@ export function topCandidates(line, n = 3) {
   const scored = CATALOG.map(p => {
     const kw = new Set([...p.keywords, ...tokens(p.name)]);
     let core = 0, variant = 0;
+    const matched = new Set();
     for (const t of tk) {
       if (!kw.has(t)) continue;
+      matched.add(t);
       if (VARIANT_ONLY.has(t)) variant += 0.4; else core += 1;
     }
     const score = core >= 1 ? core + variant : 0;
-    return { sku: p.sku, score };
+    return { sku: p.sku, score, matched: [...matched] };
   }).filter(s => s.score >= 1).sort((a, b) => b.score - a.score);
   return scored.slice(0, n);
 }
