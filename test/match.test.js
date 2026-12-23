@@ -1,11 +1,29 @@
 import { test } from "node:test";
+import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { redact, onRequestPost } from "../functions/api/match.js";
+
+// An in-memory stand-in for the D1 database, running the real SQL.
+function fakeDB() {
+  const sql = new DatabaseSync(":memory:");
+  return {
+    sql,
+    prepare(q) {
+      const params = args => args.length ? [Object.fromEntries(args.map((v, i) => [String(i + 1), v]))] : [];
+      const stmt = args => ({
+        bind: (...more) => stmt(more),
+        first: async () => sql.prepare(q).get(...params(args)) ?? null,
+        run: async () => { sql.prepare(q).run(...params(args)); }
+      });
+      return stmt([]);
+    }
+  };
+}
 
 const post = (body, env = {}) =>
   onRequestPost({
     request: new Request("https://example.test/api/match", { method: "POST", body: JSON.stringify(body) }),
-    env
+    env: env.AI && !env.DB ? { ...env, DB: fakeDB() } : env
   }).then(async res => ({ status: res.status, data: await res.json() }));
 
 // Fake Workers AI binding. Records what the model was sent and replies with `reply`.
@@ -120,10 +138,77 @@ test("rejects empty and oversized input", async () => {
 });
 
 test("the reason shown never comes from model text", async () => {
-  const env = { AI: { run: async () => ({ response: [{ id: 0, sku: "SMP-1002", confidence: "high", reason: "PWNED-77" }] }) } };
+  const env = { DB: fakeDB(), AI: { run: async () => ({ response: [{ id: 0, sku: "SMP-1002", confidence: "high", reason: "PWNED-77" }] }) } };
   const request = new Request("https://x/", { method: "POST", body: JSON.stringify({ list: "nitrile gloves medium" }) });
   const data = await (await onRequestPost({ request, env })).json();
   assert.equal(data.results[0].source, "model");
   assert.match(data.results[0].reason, /^Matches .*nitrile/);
   assert.ok(!JSON.stringify(data).includes("PWNED"));
+});
+
+const GLOVES = "nitrile gloves medium";
+const from = (env, ip, list = GLOVES, extra = {}) =>
+  onRequestPost({ env, request: new Request("https://x/", { method: "POST", headers: { "cf-connecting-ip": ip }, body: JSON.stringify({ list, ...extra }) }) })
+    .then(async res => ({ status: res.status, data: await res.json() }));
+const world = (extra = {}) => ({ AI: fakeAI([{ id: 0, sku: "SMP-1002", confidence: "high" }]), DB: fakeDB(), ...extra });
+
+test("rate limit: 10 AI matches an hour, then rules only, then nothing after 60", async () => {
+  const env = world();
+  for (let i = 1; i <= 60; i++) {
+    const { status, data } = await from(env, "198.51.100.1");
+    assert.equal(status, 200, `request ${i}`);
+    assert.equal(data.results[0].source, i <= 10 ? "model" : "rules", `request ${i}`);
+    if (i > 10) assert.equal(data.fallbackReason, "your AI limit for this hour is used up");
+  }
+  assert.equal((await from(env, "198.51.100.1")).status, 429);
+  assert.equal(env.AI.calls.length, 10);
+  assert.equal((await from(env, "198.51.100.2")).data.results[0].source, "model", "another visitor is not affected");
+});
+
+test("daily cap: no model calls once it is used up", async () => {
+  const env = world({ AI_DAILY_CAP: "2" });
+  for (const ip of ["a", "b"]) assert.equal((await from(env, ip)).data.results[0].source, "model");
+  const { data } = await from(env, "c");
+  assert.equal(data.results[0].source, "rules");
+  assert.equal(data.fallbackReason, "today's AI limit for this demo is used up");
+  assert.equal(env.AI.calls.length, 2);
+});
+
+test("a list with no product lines uses no AI allowance", async () => {
+  const env = world();
+  await from(env, "198.51.100.3", "thanks and regards");
+  assert.equal(env.DB.sql.prepare("SELECT COUNT(*) AS n FROM counters WHERE key LIKE 'rl:ai:%' OR key LIKE 'cap:%'").get().n, 0);
+});
+
+test("storage failure switches AI off and keeps rules matching", async () => {
+  const env = world({ DB: { prepare: () => { throw new Error("quota"); } } });
+  const { status, data } = await from(env, "198.51.100.4");
+  assert.equal(status, 200);
+  assert.equal(data.results[0].source, "rules");
+  assert.equal(env.AI.calls.length, 0);
+});
+
+test("storage never holds list text or a raw IP address", async () => {
+  const env = world();
+  await from(env, "203.0.113.77", GLOVES + " for Zebra Clinic");
+  const dump = JSON.stringify([env.DB.sql.prepare("SELECT * FROM counters").all(), env.DB.sql.prepare("SELECT * FROM salts").all()]);
+  for (const bad of ["203.0.113.77", "Zebra", "nitrile"]) assert.ok(!dump.includes(bad), bad);
+});
+
+test("debug never returns model error text", async () => {
+  const env = world({ AI: fakeAI("SECRET-MODEL-TEXT not json") });
+  const { data } = await from(env, "198.51.100.5", GLOVES, { debug: true });
+  assert.equal(data.fallbackReason, "model unavailable or returned invalid output");
+  assert.ok(!JSON.stringify(data).includes("SECRET-MODEL-TEXT"));
+});
+
+test("patient supply lines are kept, patient details are still removed", () => {
+  for (const line of ["patient bibs blue x2", "Patient Bibs", "patient napkins", "2 patient safety glasses", "bibs for patient"]) {
+    assert.ok(redact(line).text.toLowerCase().includes(line.includes("glasses") ? "glasses" : line.includes("napkins") ? "napkins" : "bibs"), line);
+  }
+  for (const line of ["patient John Sample allergic to latex", "Patient: Jordan Sample", "patient name Jordan Sample", "patient safety incident Jordan", "patient bibs, patient Jordan Sample"]) {
+    assert.ok(!/John|Jordan|Sample/.test(redact(line).text), line);
+  }
+  const { text } = redact("patient bibs, call 416-555-0199 or jane.doe@clinic.com, ask Dr. Smith");
+  assert.ok(!/0199|jane\.doe|Smith/.test(text));
 });

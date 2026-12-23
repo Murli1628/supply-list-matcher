@@ -1,4 +1,5 @@
 import { CATALOG, topCandidates, parseQty, bySku } from "../_lib/catalog.js";
+import { allowMatch, aiBlocked } from "../_lib/guard.js";
 
 // Open-source model served by Cloudflare Workers AI.
 const MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
@@ -18,7 +19,8 @@ export function redact(text) {
     ["phone", /(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g],
     ["postal code", /\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d\b/gi],
     ["person name", /\b(?:Dr|Mr|Mrs|Ms|Miss)\.?\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?/g],
-    ["patient detail", /\bpatient\b[^\n]*/gi]
+    // "patient" followed by a supply word is a product ("patient bibs"), so the line is kept.
+    ["patient detail", /\bpatients?\b(?![ -]+(?:bibs?|napkins?|towels?|drapes?|gowns?|cups?|glasses|eyewear|goggles|safety (?:glasses|eyewear|goggles))\b)[^\n]*/gi]
   ];
   const counts = {};
   let out = text;
@@ -81,6 +83,9 @@ export async function onRequestPost({ request, env }) {
   const raw = String((body && body.list) || "");
   if (!raw.trim()) return json({ error: "Paste at least one line." }, 400);
   if (raw.length > MAX_CHARS) return json({ error: `Keep the list under ${MAX_CHARS} characters for this demo.` }, 413);
+  if (!(await allowMatch(env, request))) {
+    return json({ error: "You've reached the limit for this hour. Please try again later." }, 429);
+  }
 
   const { text, redactions } = redact(raw);
   const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
@@ -90,13 +95,17 @@ export async function onRequestPost({ request, env }) {
   }));
 
   let picks = [], model = null, fallback = false, fallbackReason = null;
-  if (env.AI) {
+  // A list with no product lines never reaches the model, so it uses no AI allowance.
+  const blocked = env.AI && items.some(it => it.candidates.length) ? await aiBlocked(env, request) : null;
+  if (blocked) {
+    fallback = true; fallbackReason = blocked;
+  } else if (env.AI) {
     try { picks = await askModel(env, items); model = MODEL; }
-    catch (e) {
+    catch {
       fallback = true;
       fallbackReason = "model unavailable or returned invalid output";
-      console.log("model error:", e && e.message);
-      if (body && body.debug === true) fallbackReason += ": " + String(e && e.message).slice(0, 200);
+      // The error can quote model output, so it is neither returned nor logged.
+      console.log("model error");
     }
   } else {
     fallback = true; fallbackReason = "AI binding not configured";

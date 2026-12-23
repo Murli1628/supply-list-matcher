@@ -9,12 +9,13 @@ reads the quantity, and flags uncertain lines for a human rep to review.
 ## Architecture
 - `public/index.html`: single-page UI. `public/brief.html`: feasibility and risk brief.
 - `functions/api/match.js`: Cloudflare Pages Function, `POST /api/match`. Pipeline:
-  1. `redact()` strips emails, phones, postal codes, titled names and "patient" lines.
+  1. `redact()` strips emails, phones, postal codes, titled names and patient details (patient supply lines are kept).
   2. `topCandidates()` (keyword scoring in `functions/_lib/catalog.js`) shortlists up to 3 products per line.
   3. `askModel()` sends only the redacted line and its shortlist to Workers AI (Llama 4 Scout).
   4. Output guardrail: a model pick is accepted only if its SKU is in that line's shortlist.
      Otherwise the rule-based top candidate is used and the line is marked for review.
   5. If the model errors or returns bad JSON, the whole request falls back to rules (`fallback: true`).
+- `functions/_lib/guard.js`: per-visitor rate limits and daily AI cap (D1 binding `DB`; counts only, never list text).
 - `functions/_lib/catalog.js`: fictional SKUs, sample prices, tokenizer, `parseQty`.
 
 ## Rules the agent must follow
