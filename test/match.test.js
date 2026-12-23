@@ -212,3 +212,20 @@ test("patient supply lines are kept, patient details are still removed", () => {
   const { text } = redact("patient bibs, call 416-555-0199 or jane.doe@clinic.com, ask Dr. Smith");
   assert.ok(!/0199|jane\.doe|Smith/.test(text));
 });
+
+test("text after a patient supply phrase is removed unless it is product wording", () => {
+  for (const line of [
+    "patient bibs x2 for John Smith DOB 1980-04-02",
+    "patient cups - Jane Doe has hepatitis C",
+    "patient gowns for room 3, chart #48213",
+    "patient safety glasses, Maria Lopez 12 Elm Street"
+  ]) {
+    const { text, redactions } = redact(line);
+    assert.ok(!/John|Smith|1980|Jane|Doe|hepatitis|48213|Maria|Lopez|Elm/.test(text), text);
+    assert.match(text, /^patient (bibs|cups|gowns|safety glasses)/);
+    assert.equal(redactions["patient detail"], 1);
+  }
+  for (const line of ["patient bibs, blue x2", "Patient bibs 2-ply tissue white - 3 cases", "patient napkins 500 ct"]) {
+    assert.equal(redact(line).text, line);
+  }
+});

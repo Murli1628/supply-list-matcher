@@ -12,15 +12,34 @@ const json = (data, status = 200) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
   });
 
+// "patient" followed by a supply word is a product ("patient bibs"). Anything else starting at "patient" is a detail.
+const PATIENT_SUPPLY = /^patients?[ -]+(?:bibs?|napkins?|towels?|drapes?|gowns?|cups?|glasses|eyewear|goggles|safety (?:glasses|eyewear|goggles))\b/i;
+// The only words allowed to follow a patient supply phrase. Names and notes are not in this list.
+const PRODUCT_WORDS = new Set([
+  ...CATALOG.flatMap(p => [...p.keywords, ...p.name.split(/[^A-Za-z]+/)]),
+  ..."box boxes bx case cases pack packs pk each ea roll rolls bag bags ct count of qty x small medium large xl blue white pink green ply".split(" ")
+].map(w => w.toLowerCase()).filter(w => w && w !== "patient"));
+
+// Keeps the product part of a patient supply line and cuts it at the first other word.
+function patientTail(found) {
+  const phrase = (found.match(PATIENT_SUPPLY) || [""])[0];
+  if (!phrase) return { kept: "", removed: true };
+  let kept = phrase;
+  for (const token of found.slice(phrase.length).match(/[\s,;:.()\/+-]+|[^\s,;:.()\/+-]+/g) || []) {
+    const fine = /^[\s,;:.()\/+-]+$/.test(token) || /^(?:x?\d{1,4}x?|[a-z])$/i.test(token) || PRODUCT_WORDS.has(token.toLowerCase());
+    if (!fine) return { kept, removed: true };
+    kept += token;
+  }
+  return { kept, removed: false };
+}
+
 // Privacy guardrail: strip personal details before anything reaches the model.
 export function redact(text) {
   const rules = [
     ["email", /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi],
     ["phone", /(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g],
     ["postal code", /\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d\b/gi],
-    ["person name", /\b(?:Dr|Mr|Mrs|Ms|Miss)\.?\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?/g],
-    // "patient" followed by a supply word is a product ("patient bibs"), so the line is kept.
-    ["patient detail", /\bpatients?\b(?![ -]+(?:bibs?|napkins?|towels?|drapes?|gowns?|cups?|glasses|eyewear|goggles|safety (?:glasses|eyewear|goggles))\b)[^\n]*/gi]
+    ["person name", /\b(?:Dr|Mr|Mrs|Ms|Miss)\.?\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?/g]
   ];
   const counts = {};
   let out = text;
@@ -30,6 +49,12 @@ export function redact(text) {
       return `[${label} removed]`;
     });
   }
+  out = out.replace(/\bpatients?\b[^\n]*/gi, found => {
+    const { kept, removed } = patientTail(found);
+    if (!removed) return kept;
+    counts["patient detail"] = (counts["patient detail"] || 0) + 1;
+    return `${kept} [patient detail removed]`.trim();
+  });
   return { text: out, redactions: counts };
 }
 
