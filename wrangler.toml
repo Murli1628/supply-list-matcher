@@ -4,3 +4,9 @@ compatibility_date = "2025-09-01"
 
 [ai]
 binding = "AI"
+
+# Rate limit and daily AI cap counters.
+[[d1_databases]]
+binding = "DB"
+database_name = "meetdesai-frontier-concept"
+database_id = "7427e62c-97cf-42e7-aeb7-5f5e995c3c6f"
