@@ -1,6 +1,6 @@
 # Supply List Matcher (concept)
 
-Independent concept for a job application. Sample data only. Not affiliated with Frontier Dental.
+Portfolio concept project with sample data. Not affiliated with Frontier Dental.
 
 ## What it does
 A dental clinic pastes a free-text supply list. The app matches each line to a product in a sample catalogue,
